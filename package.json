@@ -1,0 +1,35 @@
+{
+    "name": "@green-1052/arcalive.js",
+    "version": "0.7.0",
+    "license": "GPL-3.0-only",
+    "module": "src/index.ts",
+    "description": "아카라이브 비공식 API 클라이언트",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "bun": "./src/index.ts"
+        }
+    },
+    "files": [
+        "dist",
+        "src"
+    ],
+    "type": "module",
+    "scripts": {
+        "build": "bun run build.ts",
+        "test": "bun test",
+        "typecheck": "tsc --noEmit",
+        "prepublishOnly": "bun run build"
+    },
+    "repository": "github:green1052/arcalive.js",
+    "devDependencies": {
+        "@types/bun": "^1.4.5",
+        "bun-plugin-dtsx": "^0.11.38",
+        "typescript": "^7.0.2"
+    },
+    "dependencies": {
+        "ky": "^2.3.0",
+        "node-html-parser": "^9.0.22"
+    }
+}
