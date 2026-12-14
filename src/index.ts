@@ -7,6 +7,7 @@ import {MiscApi} from "./api/misc.ts";
 import {EmoticonsApi} from "./api/emoticons.ts";
 import {UsersApi} from "./api/users.ts";
 import {ReportsApi} from "./api/reports.ts";
+import {AdminApi} from "./api/admin.ts";
 
 /** arca.live 비공식 API 클라이언트. */
 export class ArcaClient {
@@ -18,6 +19,8 @@ export class ArcaClient {
     readonly emoticons: EmoticonsApi;
     readonly users: UsersApi;
     readonly reports: ReportsApi;
+    /** 채널 관리자 전용 (신고/관리 기록/차단 목록, 차단/공지/일괄 관리/삭제). */
+    readonly admin: AdminApi;
 
     constructor(opts: HttpOptions = {}) {
         this.http = new Http(opts);
@@ -28,6 +31,7 @@ export class ArcaClient {
         this.emoticons = new EmoticonsApi(this.http);
         this.users = new UsersApi(this.http);
         this.reports = new ReportsApi(this.http);
+        this.admin = new AdminApi(this.http);
     }
 
     get token(): string | null {
@@ -62,6 +66,19 @@ export {MiscApi, type CreateVoteParams, type UploadParams} from "./api/misc.ts";
 export {EmoticonsApi} from "./api/emoticons.ts";
 export {UsersApi, type RecentQuery} from "./api/users.ts";
 export {ReportsApi, type ReportTarget, type ReportForm, type SubmitReportParams} from "./api/reports.ts";
+export {
+    AdminApi,
+    type UserInfo,
+    type ChannelReport,
+    type ChannelReportDetail,
+    type ReportListQuery,
+    type ReportAction,
+    type AuditLog,
+    type AuditQuery,
+    type AuditTargetKind,
+    type BlockedItem,
+    type BlockedQuery,
+} from "./api/admin.ts";
 export {ArcaApiError} from "./errors.ts";
 export * from "./types.ts";
 export type {Http, HttpOptions} from "./internal/http.ts";

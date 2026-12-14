@@ -373,3 +373,283 @@ describe("reports", () => {
         }
     });
 });
+
+describe("admin", () => {
+    const user = (filter: string, text = filter.split("#")[0], icon = "bi-person-fill", title = "계정") =>
+        `<span class="user-info "><a href="/u/@x" data-filter="${filter}">${text}</a><span class="zero-at-one-space">&nbsp;</span><span class="user-icon ${icon}" title="${title}"></span></span>`;
+    const fixed = user("writer", "writer", "bi-check-circle-fill user-fixed", "고정닉");
+    const account = user("boss#2");
+    const manager = user("boss#2", "boss", "bi-check-circle-fill user-fixed user-manager", "매니저");
+    const assistant = user("helper#3", "helper", "bi-person-fill user-assistants", "부매니저");
+    const bad = user("bad#9");
+    const anon = `<span class="user-info "><span data-filter="ㅇㅇ, 14.7">ㅇㅇ</span> <small>(14.7)</small></span>`;
+    const boss = {nickname: "boss", uid: 2, badges: []};
+    const bossManager = {nickname: "boss", uid: 2, badges: ["user-fixed", "user-manager"]};
+    const helper = {nickname: "helper", uid: 3, badges: ["user-assistants"]};
+    const dt = (d: string) => `<time datetime="${d}.000Z" data-format="short">15:34</time><time datetime="${d}.000Z" data-format="Y-m-d H:i:s" class="fulldatetime right"></time>`;
+    const search = (calls: RecordedCall[], path: string) => calls.filter(c => new URL(c.url).pathname === path).map(c => new URL(c.url).search);
+
+    /** SSO 사전 단계 응답. 해당하지 않는 요청이면 undefined. */
+    const sso = (req: RecordedCall): MockResponse | undefined => {
+        if (req.url.includes("/api/app/sso-token")) return {body: `{"token":"sso"}`};
+        if (req.url.includes("/sso?")) return {status: 302, headers: {"set-cookie": "arca.at=ck; path=/"}};
+        return undefined;
+    };
+
+    const reportList = `
+        <nav><div class="nav nav-tabs" id="nav-tab" role="tablist">
+            <a href="/app-webview/reports/b/test" class="nav-link active">전체</a>
+            <a href="/app-webview/reports/b/test?category=0A1" class="nav-link">1) 채널 주제와 부적합</a>
+            <a href="/app-webview/reports/b/test?category=0B2" class="nav-link">2) 탭 및 제목표기 미준수</a>
+        </div></nav>
+        <div class="table-responsive p-0"><table class="table"><thead><tr><th>신고날짜</th></tr></thead><tbody>
+            <tr><td><time datetime="2026-12-13T11:04:03.000Z" data-format="Y-m-d H:i:s"></time></td><td><a href="/app-webview/b/test/501"><span>게시글(501)</span></a></td><td>${fixed}</td><td>${account}</td><td>완</td><td>${manager}</td><td><a href="/app-webview/reports/b/test/A1B2C3">조회하기</a></td></tr>
+            <tr><td><time datetime="2026-12-12T10:00:00.000Z" data-format="Y-m-d H:i:s"></time></td><td><a href="/app-webview/b/test/502/601#c_601"><span>게시글(502)의 댓글(601)</span></a></td><td>${anon}</td><td>${assistant}</td><td>대기</td><td></td><td><a href="/app-webview/reports/b/test/D4E5F6">조회하기</a></td></tr>
+        </tbody></table></div>
+        <a class="btn btn-arca btn-sm" href="/app-webview/reports/b/test?l=100&amp;o=100" title="이전 내역 조회">이전 내역 조회</a>
+    `;
+
+    const reportDetail = `
+        <h1>신고 내용</h1><div class="pe-3"><table class="table">
+            <tr><th>신고 코드</th><td>A1B2C3</td></tr>
+            <tr><th>신고 채널</th><td><a href="/b/test" class="text-colored-link" title="신고 채널">test</a></td></tr>
+            <tr><th>신고 유형</th><td>COMMENT</td></tr>
+            <tr><th>대상</th><td><a href="/app-webview/b/test/502/601#c_601" class="text-colored-link" title="대상">게시글(502)의 댓글(601)</a></td></tr>
+            <tr><th>작성자명</th><td>${anon}</td></tr>
+            <tr><th>최초 신고 시각</th><td><time datetime="2026-12-12T10:00:00.000Z" data-format="Y-m-d H:i:s">2026-12-12 10:00:00</time></td></tr>
+            <tr><th>총 신고된 횟수</th><td>2번</td></tr>
+            <tr><th rowspan="2">신고 사유</th></tr>
+            <tr><td>${account} | <span>[1) 채널 주제와 부적합] | </span><span>사유 하나 </span></td></tr>
+            <tr><td>${assistant} | <span>[5) 광고, 도배] | </span><span>사유 둘 </span></td></tr>
+            <tr><th>처리 상태</th><td><span class="badge text-bg-success">완료</span></td></tr>
+            <tr><th>처리자</th><td>${manager}</td></tr>
+            <tr><th>조치 결과 답변</th><td>삭제</td></tr>
+            <tr><th>조치</th><td></td></tr>
+            <tr><td colspan="2"><button class="btn btn-danger btn-action" value="code-del" type="button">삭제</button><button class="btn btn-danger btn-action" value="code-ban1d" type="button">1일 차단</button><button class="btn btn-danger btn-action" value="code-global" type="button">12시간 전체차단 및 삭제</button></td></tr>
+        </table>
+        <div id="predict_prcoess_result" hidden><form method="post" action="/app-webview/reports/process/A1B2C3"><input type="hidden" name="_csrf" value="csrf-1"><input type="hidden" name="token" value=""><button class="btn btn-primary" id="fire">전송</button></form></div></div>
+        <script>
+  var actions = [{"code":"code-del","title":"삭제","is_should_be_delete":true,"is_should_be_block":false,"block_duration":null,"is_should_be_global_block":false,"global_block_duration":0},{"code":"code\\u002Dban1d","title":"1일 차단","is_should_be_delete":true,"is_should_be_block":true,"block_duration":24,"is_should_be_global_block":false,"global_block_duration":0},{"code":"code-global","title":"12시간 전체차단 및 삭제","is_should_be_delete":true,"is_should_be_block":false,"block_duration":null,"is_should_be_global_block":true,"global_block_duration":12}]
+  $(".btn-action").click(function (e) {});
+        </script>
+    `;
+
+    const auditList = `
+        <form method="post" action="/b/test/batch"><input type="hidden" name="_csrf" value="csrf-1"><input type="hidden" name="action" value="block">
+        <ul class="board-audit-list">
+            <li><label><input type="checkbox" class="batch-check-all"> 전체선택</label></li>
+            <li id="audit-9004"><input type="checkbox" disabled><time datetime="2026-12-14T10:00:00.000Z" data-format="Y-m-d H:i:s">2026-12-14 10:00:00</time><span>1.2.***.***/32</span><i> 댓글 편집 (<a href="/b/test/501/602#c_602">게시물 501#602</a>) </i></li>
+            <li id="audit-9003"><input type="checkbox" disabled><time datetime="2026-12-13T10:00:00.000Z" data-format="Y-m-d H:i:s">2026-12-13 10:00:00</time><span>${assistant}</span><i> ${bad} 사용자를 <time datetime="2026-12-20T15:34:34.000Z">2026-12-20 15:34:34</time> 까지 차단 (<a href="/b/test/503">게시물 503</a>) (비틱) </i></li>
+            <li id="audit-9002"><input type="checkbox" name="articleIds" value="504" class="batch-check"><time datetime="2026-12-12T10:00:00.000Z" data-format="Y-m-d H:i:s">2026-12-12 10:00:00</time><span>${manager}</span><i> 게시물 삭제 (<a href="/b/test/504">게시물 504</a>) </i></li>
+            <li id="audit-9001"><input type="checkbox" name="logIds" value="9001" class="batch-check"><time datetime="2026-12-11T10:00:00.000Z" data-format="Y-m-d H:i:s">2026-12-11 10:00:00</time><span>${account}</span><i> 기록 남기기 (동작: 비추천, 규칙: "비추수집기(7일)"에 의해) </i></li>
+        </ul> <a href="?&before=9001" class="btn btn-arca">다음 &rsaquo;</a></form>
+    `;
+
+    const blockedUser = `<div class="blocked-item" id="blocked-701"><header><span class="target">${bad}</span><div class="dateinfo"><span class="extendableDatetime">${dt("2026-12-13T15:34:34")}</span> ~ <span class="extendableDatetime">${dt("2026-12-20T15:34:34")}</span></div></header><main><a href="/b/test/503"> 비틱 </a></main><footer class="clearfix">${assistant}<div class="right"><a href="/b/test/unblock/701?_csrf=csrf-1"><span class="text-danger">해제</span></a></div></footer></div>`;
+    const blockedIp = `<div class="blocked-item" id="blocked-702"><header><span class="target">1.2.***.***/32</span><div class="dateinfo"><span class="extendableDatetime">${dt("2026-12-01T00:00:00")}</span> ~ <span class="extendableDatetime">${dt("2026-12-08T00:00:00")}</span></div></header><main>도배</main><footer class="clearfix">${manager}<div class="right"><a href="/b/test/unblock/702?_csrf=csrf-1"><span class="text-danger">해제</span></a></div></footer></div>`;
+    const blockedPage = (items: string) => `<div class="pe-3"><div class="overflow-auto" style="margin: 0 -1rem"><div class="channel-blocked-list">${items}</div></div><a href="?before=702" class="btn">다음 페이지</a></div>`;
+
+    test("reports: 목록/카테고리/다음 쿼리 파싱, SSO 세션 쿠키 재사용", async () => {
+        const m = mockFetch((req) => {
+            const pre = sso(req);
+            if (pre) return pre;
+            return {body: req.url.includes("p=false") ? `<table class="table"><tbody></tbody></table>` : reportList};
+        });
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+
+        expect(await arca.admin.reports("test")).toEqual({
+            items: [
+                {
+                    id: "A1B2C3", date: "2026-12-13T11:04:03.000Z", type: "article", articleId: 501,
+                    author: {nickname: "writer", badges: ["user-fixed"]}, reporter: boss, status: "완", handler: bossManager,
+                },
+                {
+                    id: "D4E5F6", date: "2026-12-12T10:00:00.000Z", type: "comment", articleId: 502, commentId: 601,
+                    author: {nickname: "ㅇㅇ", ip: "14.7", badges: []}, reporter: helper, status: "대기", handler: null,
+                },
+            ],
+            categories: [{code: "0A1", label: "1) 채널 주제와 부적합"}, {code: "0B2", label: "2) 탭 및 제목표기 미준수"}],
+            next: {limit: 100, offset: 100},
+        });
+
+        // `_csrf` 없는 페이지도 허용, 두 번째 조회부터는 캐시된 세션 쿠키로 GET
+        expect(await arca.admin.reports("test", {category: "0A1", processed: false})).toEqual({items: [], categories: [], next: null});
+        expect(search(m.calls, "/app-webview/reports/b/test")).toEqual(["", "?category=0A1&p=false"]);
+        expect(m.calls[m.calls.length - 1]!.headers.get("cookie")).toBe("arca.at=ck");
+    });
+
+    test("report: 상세 (사유, 실행 가능 액션 메타) 파싱", async () => {
+        const m = mockFetch(req => sso(req) ?? {body: reportDetail});
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+
+        expect(await arca.admin.report("test", "A1B2C3")).toEqual({
+            id: "A1B2C3",
+            date: "2026-12-12T10:00:00.000Z",
+            type: "comment",
+            articleId: 502,
+            commentId: 601,
+            author: {nickname: "ㅇㅇ", ip: "14.7", badges: []},
+            count: 2,
+            reasons: [
+                {reporter: boss, category: "1) 채널 주제와 부적합", description: "사유 하나"},
+                {reporter: helper, category: "5) 광고, 도배", description: "사유 둘"},
+            ],
+            status: "완료",
+            handler: bossManager,
+            result: "삭제",
+            actions: [
+                {code: "code-del", title: "삭제", deletes: true, blockHours: null, globalBlockHours: null},
+                {code: "code-ban1d", title: "1일 차단", deletes: true, blockHours: 24, globalBlockHours: null},
+                {code: "code-global", title: "12시간 전체차단 및 삭제", deletes: true, blockHours: null, globalBlockHours: 12},
+            ],
+        });
+        expect(m.calls[m.calls.length - 1]!.url).toBe("https://arca.live/app-webview/reports/b/test/A1B2C3");
+    });
+
+    test("processReport: 폼 POST와 서버 에러 래핑", async () => {
+        let status = 302;
+        const m = mockFetch((req) => {
+            const pre = sso(req);
+            if (pre) return pre;
+            if (req.method === "POST") return status === 302 ? {status} : {status, body: `<p class="pre-wrap">권한이 없습니다.</p>`};
+            return {body: reportDetail};
+        });
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+        const posts = () => m.calls.filter(c => c.method === "POST");
+
+        await arca.admin.processReport("test", "A1B2C3", "code-ban1d", {blockDescription: "사유", notify: true});
+        expect(posts()[0]!.url).toBe("https://arca.live/app-webview/reports/process/A1B2C3");
+        expect(posts()[0]!.headers.get("cookie")).toBe("arca.at=ck");
+        expect(posts()[0]!.headers.get("content-type")).toContain("application/x-www-form-urlencoded");
+        expect(Object.fromEntries(new URLSearchParams(posts()[0]!.body))).toEqual({
+            _csrf: "csrf-1", token: "", process_action_code: "code-ban1d", block_description: "사유", result_notification: "on",
+        });
+
+        status = 403;
+        const err = await arca.admin.processReport("test", "A1B2C3", "code-del").catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(ArcaApiError);
+        if (err instanceof ArcaApiError) {
+            expect(err.status).toBe(403);
+            expect(err.message).toBe("권한이 없습니다.");
+        }
+        // notify 생략 시 result_notification 필드도 생략
+        expect(Object.fromEntries(new URLSearchParams(posts()[1]!.body))).toEqual({
+            _csrf: "csrf-1", token: "", process_action_code: "code-del", block_description: "",
+        });
+    });
+
+    test("audit: 항목/다음 커서/필터 쿼리, auditPages 빈 페이지에서 종료", async () => {
+        const m = mockFetch((req) => {
+            const pre = sso(req);
+            if (pre) return pre;
+            return {body: req.url.includes("before=9001") ? `<form method="post" action="/b/test/batch"><input type="hidden" name="_csrf" value="csrf-1"><ul class="board-audit-list"></ul></form>` : auditList};
+        });
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+
+        const page = await arca.admin.audit("test", {type: "article-delete", preview: true});
+        expect(page.next).toEqual({type: "article-delete", preview: true, before: 9001});
+        expect(page.items).toEqual([
+            {
+                id: 9004, date: "2026-12-14T10:00:00.000Z", actor: {nickname: "1.2.***.***/32", ip: "1.2.***.***/32", badges: []},
+                action: "댓글 편집 (게시물 501#602)", articleId: 501, commentId: 602,
+            },
+            {
+                id: 9003, date: "2026-12-13T10:00:00.000Z", actor: helper,
+                action: "bad 사용자를 2026-12-20 15:34:34 까지 차단 (게시물 503) (비틱)", articleId: 503,
+            },
+            {
+                id: 9002, date: "2026-12-12T10:00:00.000Z", actor: bossManager, action: "게시물 삭제 (게시물 504)",
+                articleId: 504, target: {kind: "articleIds", id: 504},
+            },
+            {
+                id: 9001, date: "2026-12-11T10:00:00.000Z", actor: boss,
+                action: `기록 남기기 (동작: 비추천, 규칙: "비추수집기(7일)"에 의해)`, target: {kind: "logIds", id: 9001},
+            },
+        ]);
+
+        await arca.admin.audit("test", {userType: "managers-only", referenceId: 9001, before: 9001});
+        const ids: number[] = [];
+        for await (const log of arca.admin.auditPages("test")) ids.push(log.id);
+        expect(ids).toEqual([9004, 9003, 9002, 9001]);
+        expect(search(m.calls, "/app-webview/b/test/audit")).toEqual([
+            "?type=article-delete&preview=1", "?user_type=managers-only&reference_id=9001&before=9001", "", "?before=9001",
+        ]);
+    });
+
+    test("blocked: 항목 파싱, blockedPages 커서 반복에서 종료", async () => {
+        const m = mockFetch((req) => {
+            const pre = sso(req);
+            if (pre) return pre;
+            return {body: req.url.includes("before=") ? blockedPage(blockedIp) : blockedPage(blockedUser + blockedIp)};
+        });
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+
+        expect(await arca.admin.blocked("test")).toEqual({
+            items: [
+                {
+                    id: 701, target: "bad", user: {nickname: "bad", uid: 9, badges: []},
+                    from: "2026-12-13T15:34:34.000Z", to: "2026-12-20T15:34:34.000Z", reason: "비틱", articleId: 503, manager: helper,
+                },
+                {
+                    id: 702, target: "1.2.***.***/32", user: null,
+                    from: "2026-12-01T00:00:00.000Z", to: "2026-12-08T00:00:00.000Z", reason: "도배", articleId: null, manager: bossManager,
+                },
+            ],
+            next: {before: 702},
+        });
+
+        // 마지막 페이지는 커서가 갱신되지 않으므로 같은 커서에서 종료
+        const ids: number[] = [];
+        for await (const b of arca.admin.blockedPages("test")) ids.push(b.id);
+        expect(ids).toEqual([701, 702, 702]);
+        expect(search(m.calls, "/app-webview/b/test/blocked")).toEqual(["", "", "?before=702"]);
+    });
+
+    test("권한 없음(403)은 ArcaApiError", async () => {
+        const m = mockFetch(req => sso(req) ?? {status: 403, body: `<p class="pre-wrap">권한이 없습니다.</p>`});
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+
+        const err = await arca.admin.audit("test").catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(ArcaApiError);
+        if (err instanceof ArcaApiError) {
+            expect(err.status).toBe(403);
+            expect(err.message).toBe("권한이 없습니다.");
+        }
+    });
+
+    test("관리 액션: 작성자 차단/해제, 공지, 일괄 관리, 게시글/댓글 삭제", async () => {
+        const m = mockFetch(() => ({body: JSON.stringify({id: 77})}));
+        const arca = new ArcaClient({token: "T", fetch: m.fn});
+        const fields = (i: number) => Object.fromEntries(new URLSearchParams(m.calls[i]!.body));
+
+        const block = await arca.admin.blockUser("b", {commentId: 55}, {until: 86400, description: "도배"});
+        await arca.admin.blockUser("b", {articleId: 42});
+        await arca.admin.unblockUser("b", 77);
+        await arca.admin.setNotice("b", 42, true);
+        await arca.admin.batch("b", "blockBest", [1, 2]);
+        await arca.admin.batch("b", "block", [3], {block: 3600, description: "사유"});
+        await arca.admin.batch("b", "chgCategory", [4], {category: "5"});
+        await arca.admin.deleteArticle("b", 42, "pw");
+        await arca.admin.deleteComment("b", 42, 55);
+
+        expect(block).toEqual({id: 77});
+        expect(m.calls.map(c => `${c.method} ${c.url}`)).toEqual([
+            "POST https://arca.live/api/app/channels/b/users/block",
+            "POST https://arca.live/api/app/channels/b/users/block",
+            "DELETE https://arca.live/api/app/channels/b/users/block/77",
+            "PUT https://arca.live/api/app/article/b/42/notice?value=1",
+            "POST https://arca.live/api/app/info/batch/b",
+            "POST https://arca.live/api/app/info/batch/b",
+            "POST https://arca.live/api/app/info/batch/b",
+            "PUT https://arca.live/api/app/article/b/42",
+            "PUT https://arca.live/api/app/comment/b/42/55",
+        ]);
+        expect(fields(0)).toEqual({type: "comment", dataId: "55", until: "86400", description: "도배"});
+        expect(fields(1)).toEqual({type: "article", dataId: "42"});
+        expect(fields(4)).toEqual({articleIds: "1, 2", action: "blockBest"});
+        expect(fields(5)).toEqual({articleIds: "3", action: "block", block: "3600", description: "사유"});
+        expect(fields(6)).toEqual({articleIds: "4", action: "chgCategory", category: "5"});
+        expect(fields(7)).toEqual({password: "pw"});
+        expect(fields(8)).toEqual({password: ""});
+    });
+});
