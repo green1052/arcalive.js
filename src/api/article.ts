@@ -62,23 +62,23 @@ export class ArticleApi {
         })).json<Rating>();
     }
 
-    /** PUT /api/app/article/{slug}/{articleId}/notice - value: 0|1 */
-    setNotice(value: 0 | 1): Promise<void> {
-        return this.http.api.put(`${this.path}/notice`, {searchParams: {value}}).json<void>();
+    /** PUT /api/app/article/{slug}/{articleId}/notice - 공지 등록/해제 (관리자). value는 켤 때 1, 끌 때 -1. */
+    setNotice(on: boolean): Promise<void> {
+        return this.http.api.put(`${this.path}/notice`, {searchParams: {value: on ? 1 : -1}}).json<void>();
     }
 
-    /** PUT /api/app/article/{slug}/{articleId}/setHeadline - value: 0|1 */
-    setHeadline(value: 0 | 1): Promise<void> {
-        return this.http.api.put(`${this.path}/setHeadline`, {searchParams: {value}}).json<void>();
+    /** PUT /api/app/article/{slug}/{articleId}/setHeadline - 헤드라인 등록/해제 (관리자). */
+    setHeadline(on: boolean): Promise<void> {
+        return this.http.api.put(`${this.path}/setHeadline`, {searchParams: {value: on ? 1 : -1}}).json<void>();
     }
 
-    /** PUT /api/app/article/{slug}/{articleId}/setLive - value: 0|1 */
-    setLive(value: 0 | 1): Promise<void> {
-        return this.http.api.put(`${this.path}/setLive`, {searchParams: {value}}).json<void>();
+    /** PUT /api/app/article/{slug}/{articleId}/setLive - 라이브 등록/해제 (관리자). */
+    setLive(on: boolean): Promise<void> {
+        return this.http.api.put(`${this.path}/setLive`, {searchParams: {value: on ? 1 : -1}}).json<void>();
     }
 
-    /** PUT /api/app/article/{slug}/{articleId}/resetRating - 추천/비추천 초기화 (관리자). */
-    resetRating(value: number): Promise<void> {
+    /** PUT /api/app/article/{slug}/{articleId}/resetRating - 추천(1)/비추천(-1) 초기화 (관리자). */
+    resetRating(value: 1 | -1): Promise<void> {
         return this.http.api.put(`${this.path}/resetRating`, {searchParams: {value}}).json<void>();
     }
 

@@ -228,7 +228,7 @@ describe("channel", () => {
 });
 
 describe("article", () => {
-    test("rate, disableNotification, editArticle은 PATCH form, deleteArticle은 PUT form", async () => {
+    test("rate, disableNotification, editArticle은 PATCH form, deleteArticle은 PUT form, 관리 토글은 value 1/-1", async () => {
         const m = mockFetch(() => ({body: JSON.stringify({id: 1, ratingUp: 1, ratingDown: 0, ratingUpIp: 0, ratingDownIp: 0})}));
         const art = new ArcaClient({token: "T", fetch: m.fn}).channel("b").article(1);
 
@@ -236,8 +236,20 @@ describe("article", () => {
         await art.disableNotification(1);
         await art.editArticle({title: "수정\n제목", content: "<p>x</p>", token: "abcd1234abcd1234"});
         await art.deleteArticle();
+        await art.setNotice(true);
+        await art.setNotice(false);
+        await art.setHeadline(false);
+        await art.setLive(true);
+        await art.resetRating(-1);
 
-        expect(m.calls.map(c => c.method)).toEqual(["PATCH", "PATCH", "PATCH", "PUT"]);
+        expect(m.calls.map(c => c.method)).toEqual(["PATCH", "PATCH", "PATCH", "PUT", "PUT", "PUT", "PUT", "PUT", "PUT"]);
+        expect(m.calls.slice(4).map(c => c.url)).toEqual([
+            "https://arca.live/api/app/article/b/1/notice?value=1",
+            "https://arca.live/api/app/article/b/1/notice?value=-1",
+            "https://arca.live/api/app/article/b/1/setHeadline?value=-1",
+            "https://arca.live/api/app/article/b/1/setLive?value=1",
+            "https://arca.live/api/app/article/b/1/resetRating?value=-1",
+        ]);
         expect(new URLSearchParams(m.calls[0]!.body).get("cf-turnstile-response")).toBe("cf-tok");
         expect(m.calls[1]!.body).toBe("value=1");
         const edit = new URLSearchParams(m.calls[2]!.body);
