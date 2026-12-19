@@ -24,7 +24,7 @@
     },
     "repository": "github:green1052/arcalive.js",
     "devDependencies": {
-        "@types/bun": "^1.4.5",
+        "@types/bun": "^1.5.0",
         "bun-plugin-dtsx": "^0.11.38",
         "typescript": "^7.1.2"
     },
