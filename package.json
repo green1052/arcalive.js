@@ -30,6 +30,6 @@
     },
     "dependencies": {
         "ky": "^2.3.0",
-        "node-html-parser": "^9.0.24"
+        "node-html-parser": "^9.0.25"
     }
 }
