@@ -6,7 +6,7 @@
       "name": "@green-1052/arcalive.js",
       "dependencies": {
         "ky": "^2.3.0",
-        "node-html-parser": "^9.0.25",
+        "node-html-parser": "^9.1.0",
       },
       "devDependencies": {
         "@types/bun": "^1.5.0",
@@ -86,7 +86,7 @@
 
     "ky": ["ky@2.3.0", "", {}, "sha512-xHHet508jUmMN2J7v50YZLirF6+exNSm9EfBWZ3mDyO3bEhV6c77AWKws51SX7VIElm8UHU5TvDZCQ3mTnScIw=="],
 
-    "node-html-parser": ["node-html-parser@9.0.25", "", { "dependencies": { "css-select": "^7.0.0", "entities": "^8.0.0" } }, "sha512-jxlCO/70op55wFtbk3oy8DbYlBzYAlavlLVeYEVBLnAS3NHz+lwbYI7QlxmnKACvCZiUCax+1gk+Sz5ZkBRPlw=="],
+    "node-html-parser": ["node-html-parser@9.1.0", "", { "dependencies": { "css-select": "^7.0.0", "entities": "^8.0.0" } }, "sha512-oybjH2MAWzokFlZHP0KcokwUZH/049vInurrI3dHvdOKPaHD5KPFGu2Z9JxRIArK2dK58zM9u93IdLlrmYRQ/Q=="],
 
     "nth-check": ["nth-check@3.0.1", "", { "dependencies": { "boolbase": "^2.0.0" } }, "sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ=="],
 
